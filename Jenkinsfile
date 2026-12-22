@@ -57,16 +57,18 @@ pipeline {
       bat "if exist bdf-fe.tar del bdf-fe.tar & if exist bdf-be.tar del bdf-be.tar"
     }
     success {
-      powershell """
-        $body = @{ text = "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER} (${env.BUILD_URL})" } | ConvertTo-Json
-        Invoke-RestMethod -Uri "${env.SLACK_WEBHOOK}" -Method Post -ContentType 'application/json' -Body $body
-      """
+      powershell '''
+        $msg = "SUCCESS: $env:JOB_NAME #$env:BUILD_NUMBER ($env:BUILD_URL)"
+        $payload = @{ text = $msg } | ConvertTo-Json -Compress
+        Invoke-RestMethod -Uri $env:SLACK_WEBHOOK -Method Post -ContentType 'application/json' -Body $payload
+      '''
     }
     failure {
-      powershell """
-        $body = @{ text = "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER} (${env.BUILD_URL})" } | ConvertTo-Json
-        Invoke-RestMethod -Uri "${env.SLACK_WEBHOOK}" -Method Post -ContentType 'application/json' -Body $body
-      """
+      powershell '''
+        $msg = "FAILED: $env:JOB_NAME #$env:BUILD_NUMBER ($env:BUILD_URL)"
+        $payload = @{ text = $msg } | ConvertTo-Json -Compress
+        Invoke-RestMethod -Uri $env:SLACK_WEBHOOK -Method Post -ContentType 'application/json' -Body $payload
+      '''
     }
   }
 }
