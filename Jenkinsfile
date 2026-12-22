@@ -4,7 +4,6 @@ pipeline {
   environment {
     FRONTEND_IMAGE = 'blood-donor-finder-frontend:local'
     BACKEND_IMAGE  = 'blood-donor-finder-backend:local'
-    K8S_NODES      = 'desktop-worker desktop-worker2 desktop-worker3'
     SLACK_WEBHOOK  = credentials('slack-webhook-url')
   }
 
@@ -20,20 +19,6 @@ pipeline {
         bat """
           docker build -t %FRONTEND_IMAGE% .\\frontend
           docker build -t %BACKEND_IMAGE% .\\backend
-          docker save -o bdf-fe.tar %FRONTEND_IMAGE%
-          docker save -o bdf-be.tar %BACKEND_IMAGE%
-        """
-      }
-    }
-
-    stage('Import Images to K8s Nodes') {
-      steps {
-        bat """
-          for %%n in (%K8S_NODES%) do (
-            docker exec -i %%n ctr -n k8s.io images import - < bdf-fe.tar || exit /b 1
-            docker exec -i %%n ctr -n k8s.io images import - < bdf-be.tar || exit /b 1
-          )
-          del bdf-fe.tar bdf-be.tar
         """
       }
     }
@@ -53,9 +38,6 @@ pipeline {
   }
 
   post {
-    always {
-      bat "if exist bdf-fe.tar del bdf-fe.tar & if exist bdf-be.tar del bdf-be.tar"
-    }
     success {
       powershell '''
         $msg = "SUCCESS: $env:JOB_NAME #$env:BUILD_NUMBER ($env:BUILD_URL)"
