@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -190,6 +189,14 @@ pipeline {
     post {
 
         success {
+
+            withCredentials([string(credentialsId: 'slack-webhook-url', variable: 'SLACK_WEBHOOK')]) {
+                powershell '''
+                    $msg = "SUCCESS: $env:JOB_NAME #$env:BUILD_NUMBER"
+                    $body = @{ text = $msg } | ConvertTo-Json -Compress
+                    Invoke-RestMethod -Uri $env:SLACK_WEBHOOK -Method Post -ContentType 'application/json' -Body $body
+                '''
+            }
             echo '''
             ==========================================
             BLOOD DONOR FINDER PIPELINE SUCCESSFUL
@@ -201,6 +208,14 @@ pipeline {
         }
 
         failure {
+
+            withCredentials([string(credentialsId: 'slack-webhook-url', variable: 'SLACK_WEBHOOK')]) {
+                powershell '''
+                    $msg = "FAILED: $env:JOB_NAME #$env:BUILD_NUMBER"
+                    $body = @{ text = $msg } | ConvertTo-Json -Compress
+                    Invoke-RestMethod -Uri $env:SLACK_WEBHOOK -Method Post -ContentType 'application/json' -Body $body
+                '''
+            }
             echo '''
             ==========================================
             BLOOD DONOR FINDER PIPELINE FAILED
